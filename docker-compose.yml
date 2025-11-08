@@ -1,7 +1,7 @@
 services:
   user_db:
     container_name: postgres
-    image: postgres
+    image: postgres:18
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -14,32 +14,11 @@ services:
       - postgres
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER}" ]
       interval: 5s
       timeout: 5s
       retries: 5
       start_period: 10s
-
-  user_app:
-    container_name: user_app
-    build:
-      context: .
-      dockerfile: Dockerfile
-    ports:
-      - "8080:8080"
-    environment:
-      - DATABASE_URL=jdbc:postgresql://user_db:5432/users
-      - DATABASE_USERNAME=${POSTGRES_USER}
-      - DATABASE_PASSWORD=${POSTGRES_PASSWORD}
-    depends_on:
-      user_db:
-        condition: service_healthy
-    healthcheck:
-      test: [ "CMD", "curl", "-f", "https://localhost:8080/actuator/health" ]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-      start_period: 40s
 
   pgadmin:
     container_name: pgadmin
@@ -55,6 +34,66 @@ services:
     networks:
       - postgres
     restart: unless-stopped
+
+  user_app:
+    container_name: user_app
+    build:
+      context: .
+      dockerfile: user/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: jdbc:postgresql://user_db:5432/users
+      DATABASE_USERNAME: ${POSTGRES_USER}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      JAVA_OPTS: "-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
+    depends_on:
+      user_db:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "https://localhost:8080/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    networks:
+      - postgres
+
+#  leaderboard_app:
+#    container_name: leaderboard_app
+#    build:
+#      context: .
+#      dockerfile: leaderboard/Dockerfile
+#    ports:
+#      - "8081:8081"
+#    environment:
+#      DATABASE_URL: jdbc:postgresql://user_db:5432/leaderboard
+#      DATABASE_USERNAME: ${POSTGRES_USER}
+#      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+#      JAVA_OPTS: "-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
+#    depends_on:
+#      user_db:
+#        condition: service_healthy
+#    networks:
+#      - postgres
+#
+#  score_app:
+#    container_name: score_app
+#    build:
+#      context: .
+#      dockerfile: score/Dockerfile
+#    ports:
+#      - "8082:8082"
+#    environment:
+#      DATABASE_URL: jdbc:postgresql://user_db:5432/score
+#      DATABASE_USERNAME: ${POSTGRES_USER}
+#      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+#      JAVA_OPTS: "-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
+#    depends_on:
+#      user_db:
+#        condition: service_healthy
+#    networks:
+#      - postgres
 
 networks:
   postgres:
