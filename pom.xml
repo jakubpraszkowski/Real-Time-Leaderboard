@@ -11,7 +11,7 @@
     <name>realtimeleaderboard</name>
     <modules>
         <module>user</module>
-        <module>score</module>
+<!--        <module>score</module>-->
     </modules>
     <!--  <url></url>-->
 

@@ -6,6 +6,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       PGDATA: ${PGDATA}
+      DATABASE_URL: jdbc:postgresql://postgres:5432/mydb
     volumes:
       - postgres:${PGDATA}
     ports:
@@ -51,7 +52,7 @@ services:
       user_db:
         condition: service_healthy
     healthcheck:
-      test: [ "CMD", "curl", "-f", "https://localhost:8080/actuator/health" ]
+      test: [ "CMD", "curl", "-f", "http://localhost:8080/actuator/health" ]
       interval: 10s
       timeout: 5s
       retries: 3

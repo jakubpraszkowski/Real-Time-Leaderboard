@@ -5,7 +5,7 @@ spring:
   application:
     name: user
   datasource:
-    url: jdbc:postgresql://localhost:5432/user
+    url: jdbc:postgresql://user_app:5432/mydb
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
   jpa:
