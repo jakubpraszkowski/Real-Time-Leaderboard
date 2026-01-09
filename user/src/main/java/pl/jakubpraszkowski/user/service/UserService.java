@@ -10,46 +10,45 @@ import pl.jakubpraszkowski.user.dto.UserResponse;
 import pl.jakubpraszkowski.user.entity.Roles;
 import pl.jakubpraszkowski.user.entity.User;
 import pl.jakubpraszkowski.user.exception.UserNotFoundException;
+import pl.jakubpraszkowski.user.mapper.UserMapper;
 import pl.jakubpraszkowski.user.repository.UserRepository;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class UserService {
+
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final Faker faker;
+    private final UserMapper userMapper;
 
     @Transactional(readOnly = true)
     public UserResponse findByEmail(String email) {
-        User user = userRepository.findByEmail(email).orElseThrow(
-                () -> new UserNotFoundException("User " + email + " not found in Database"));
-
-        return toUserResponse(user);
+        return userRepository.findByEmail(email)
+                .map(userMapper::toResponse)
+                .orElseThrow(() -> new UserNotFoundException(email));
     }
 
-    @Transactional
     public UserResponse registerUser(RegisterRequest request) {
-        String firstName = getOrRandom(request.firstName(), faker.name().firstName());
-        String lastName  = getOrRandom(request.lastName(), faker.name().lastName());
-
-        User user = toUser(request, firstName, lastName);
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        User user = createUser(request);
         userRepository.save(user);
 
-        return toUserResponse(user);
+        return userMapper.toResponse(user);
     }
 
-    private String getOrRandom(String provided, String randomValue) {
-        return (provided == null || provided.isBlank()) ? randomValue : provided;
-    }
-
-    private User toUser(RegisterRequest userRequest, String firstName, String lastName) {
-        return User.builder().username(userRequest.username()).password(userRequest.password())
-                .email(userRequest.email()).role(Roles.USER).firstName(firstName).lastName(lastName)
+    private User createUser(RegisterRequest request) {
+        return User.builder()
+                .username(request.username())
+                .email(request.email())
+                .password(passwordEncoder.encode(request.password()))
+                .firstName(resolve(request.firstName(), faker.name().firstName()))
+                .lastName(resolve(request.lastName(), faker.name().lastName()))
+                .role(Roles.USER)
                 .build();
     }
 
-    private UserResponse toUserResponse(User user) {
-        return new UserResponse(user.getId(), user.getUsername(), null, null, user.getEmail(), user.getRole());
+    private String resolve(String value, String fallback) {
+        return (value == null || value.isBlank()) ? fallback : value;
     }
 }
