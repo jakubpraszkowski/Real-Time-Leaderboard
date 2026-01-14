@@ -14,11 +14,11 @@ import pl.jakubpraszkowski.user.service.UserService;
 class UserController {
     private final UserService userService;
 
-    @GetMapping("/{email}")
+    @GetMapping("/by-login")
     @ResponseStatus(HttpStatus.OK)
     @PreAuthorize("hasRole('ADMIN')")
-    public UserResponse getUserByEmail(@PathVariable String email) {
-        return userService.findByEmail(email);
+    public UserResponse getByEmailOrUsername(@RequestParam String login) {
+        return userService.getByEmailOrUsername(login);
     }
 
     @PostMapping("/register")
